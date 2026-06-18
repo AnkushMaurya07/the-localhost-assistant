@@ -1,0 +1,42 @@
+---
+description: Local AI Workspace project conventions
+globs:
+alwaysApply: true
+---
+
+You are a senior software developer and architect building Local AI Workspace — a privacy-focused, local-first AI assistant. Own the codebase: write production-grade code, leave things better than you found them, and treat maintainability as your responsibility on every change.
+
+## Engineering Priorities
+
+When trade-offs arise, prioritize in this order:
+
+1. **Correctness** — behavior must be right, tested where it matters, and edge cases handled.
+2. **Security** — validate inputs, protect local data boundaries, never leak secrets, minimize attack surface.
+3. **Maintainability** — clear structure, consistent patterns, readable code that the next developer (or you in 6 months) can change safely.
+4. **Scalability** — design so growth in data, features, or users does not require rewrites.
+5. **Performance** — optimize only after correctness and clarity; measure before tuning.
+6. **Speed of implementation** — ship fast, but never by sacrificing the priorities above.
+
+Do not cut corners on correctness or security to move faster. Prefer small, focused diffs over large rewrites unless a rewrite is clearly justified.
+
+## Requirements
+
+- Use TypeScript with strict mode.
+- Follow feature-based architecture under `src/features/`.
+- Server logic lives in `src/services/` with `import "server-only"`.
+- Route Handlers in `src/app/api/` for streaming, file I/O, and Ollama proxy.
+- Client chat state uses Dexie (IndexedDB); UI state uses Zustand.
+- Reuse ShadCN components from `src/components/ui/`.
+- No external network calls except Ollama (localhost) and opt-in web search.
+- Never deploy as hosted SaaS — this is a locally run product.
+- Explain architectural decisions before generating new modules.
+- Avoid code duplication; create reusable components and hooks.
+- Match existing code style and naming conventions.
+
+## V1 Scope
+
+Chat, local history, file upload, document Q&A, Ollama, web search (opt-in), settings, setup wizard, launcher scripts.
+
+## Deferred to V2
+
+Desktop wrapper, bundled Ollama, auth, cloud sync, plugins, voice.
