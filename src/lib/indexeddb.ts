@@ -108,3 +108,35 @@ export async function updateMessage(
 ): Promise<void> {
   await db.messages.update(id, updates);
 }
+
+export interface ChatExport {
+  exportedAt: string;
+  version: 1;
+  conversations: Conversation[];
+  messages: Message[];
+}
+
+export async function exportChatHistory(): Promise<ChatExport> {
+  const conversations = await getConversations();
+  const messages = await db.messages.orderBy("createdAt").toArray();
+
+  return {
+    exportedAt: new Date().toISOString(),
+    version: 1,
+    conversations,
+    messages,
+  };
+}
+
+export function downloadChatExport(data: ChatExport): void {
+  const date = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `local-ai-chats-${date}.json`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}

@@ -6,13 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { getSettings, saveSettings } from "@/lib/indexeddb";
+import { getSettings, saveSettings, exportChatHistory, downloadChatExport } from "@/lib/indexeddb";
 import {
   DEFAULT_CHAT_MODEL,
   DEFAULT_EMBED_MODEL,
 } from "@/lib/constants";
 import type { AppSettings, HealthStatus } from "@/types";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Download, Loader2 } from "lucide-react";
 
 interface OllamaModelOption {
   name: string;
@@ -25,6 +25,7 @@ export function SettingsForm() {
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     getSettings().then(setSettings);
@@ -53,6 +54,16 @@ export function SettingsForm() {
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const data = await exportChatHistory();
+      downloadChatExport(data);
+    } finally {
+      setExporting(false);
+    }
   };
 
   const modelNames = models.map((m) => m.name);
@@ -219,6 +230,29 @@ export function SettingsForm() {
           "Save Settings"
         )}
       </Button>
+
+      <Separator />
+
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">Export Data</p>
+        <p className="text-xs text-muted-foreground">
+          Download all conversations and messages as a JSON file. Stored locally
+          only — your backup, your control.
+        </p>
+        <Button
+          variant="outline"
+          className="gap-2"
+          onClick={handleExport}
+          disabled={exporting}
+        >
+          {exporting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Download className="size-4" />
+          )}
+          Export chat history
+        </Button>
+      </div>
     </div>
   );
 }

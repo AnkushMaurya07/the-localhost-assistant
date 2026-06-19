@@ -38,7 +38,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }}
           onRenameChat={rename}
         />
-        <main className="flex flex-1 flex-col overflow-hidden">{children}</main>
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </main>
       </div>
       <footer className="flex justify-center border-t py-2">
         <LocalBadge />

@@ -2,14 +2,31 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { getSettings } from "@/lib/indexeddb";
 import type { DocumentRecord } from "@/types";
-import { FileUp, Loader2, Trash2, FileText } from "lucide-react";
+import { FileUp, Loader2, Trash2, FileText, Upload } from "lucide-react";
+
+async function uploadDocument(file: File): Promise<void> {
+  const settings = await getSettings();
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("embedModel", settings.embedModel);
+
+  const response = await fetch("/api/documents", {
+    method: "POST",
+    body: formData,
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? "Upload failed");
+}
 
 export function DocumentUpload() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const loadDocuments = useCallback(async () => {
     const response = await fetch("/api/documents");
@@ -28,34 +45,34 @@ export function DocumentUpload() {
     loadDocuments();
   }, [loadDocuments]);
 
+  const processFile = useCallback(
+    async (file: File) => {
+      setUploading(true);
+      setError(null);
+      try {
+        await uploadDocument(file);
+        await loadDocuments();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Upload failed");
+      } finally {
+        setUploading(false);
+      }
+    },
+    [loadDocuments]
+  );
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    await processFile(file);
+    e.target.value = "";
+  };
 
-    setUploading(true);
-    setError(null);
-
-    try {
-      const settings = await getSettings();
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("embedModel", settings.embedModel);
-
-      const response = await fetch("/api/documents", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Upload failed");
-
-      await loadDocuments();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) await processFile(file);
   };
 
   const handleDelete = async (id: string) => {
@@ -76,7 +93,34 @@ export function DocumentUpload() {
         </p>
       </div>
 
-      <div>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={cn(
+          "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-10 transition-colors",
+          isDragging
+            ? "border-primary bg-primary/5"
+            : "border-border hover:border-muted-foreground/50",
+          uploading && "pointer-events-none opacity-60"
+        )}
+      >
+        {uploading ? (
+          <Loader2 className="size-10 animate-spin text-muted-foreground" />
+        ) : (
+          <Upload className="size-10 text-muted-foreground" />
+        )}
+        <div className="text-center">
+          <p className="text-sm font-medium">
+            {uploading ? "Uploading..." : "Drag and drop a file here"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            PDF, DOCX, TXT, or MD — max 20 MB
+          </p>
+        </div>
         <input
           id="file-upload"
           type="file"
@@ -91,19 +135,18 @@ export function DocumentUpload() {
           disabled={uploading}
           onClick={() => document.getElementById("file-upload")?.click()}
         >
-          {uploading ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <FileUp className="size-4" />
-          )}
-          {uploading ? "Uploading..." : "Upload file"}
+          <FileUp className="size-4" />
+          Browse files
         </Button>
-        {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </div>
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex flex-col gap-2">
         {documents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No documents uploaded yet.
+          </p>
         ) : (
           documents.map((doc) => (
             <div

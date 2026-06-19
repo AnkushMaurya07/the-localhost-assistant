@@ -67,7 +67,7 @@ export function ChatWindow({ conversationId }: ChatWindowProps) {
   );
 
   return (
-    <div className="flex h-full flex-1 flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       <SystemStatusBanner health={health} />
       <div className="flex items-center gap-4 border-b px-4 py-2">
         <div className="flex items-center gap-2">

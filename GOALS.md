@@ -19,7 +19,7 @@ A privacy-focused local AI workspace users can run on their own machine. All dat
 - [x] **G11** — First-run setup wizard + health checks
 - [x] **G12** — One-command launcher (`start.bat` / `start.sh`)
 
-## Phase 2 — Polish & Production Readiness (In Progress)
+## Phase 2 — Polish & Production Readiness (Complete)
 
 - [x] **G13** — Ollama model dropdown (live list from `/api/models`)
 - [x] **G14** — Markdown rendering for assistant messages
@@ -28,9 +28,17 @@ A privacy-focused local AI workspace users can run on their own machine. All dat
 - [x] **G17** — Conversation rename in sidebar
 - [x] **G18** — Improved error states when Ollama or models unavailable
 - [x] **G19** — API input validation and safer file upload checks
-- [ ] **G20** — End-to-end smoke test script / manual test checklist
-- [ ] **G21** — Export chat history (JSON)
-- [ ] **G22** — Drag-and-drop file upload in chat/documents
+- [x] **G20** — End-to-end smoke test script / manual test checklist
+- [x] **G21** — Export chat history (JSON)
+- [x] **G22** — Drag-and-drop file upload on Documents
+- [x] **G23** — Chat auto-scroll as conversation grows
+
+## Phase 3 — Next Up
+
+- [ ] **G24** — Import chat history from JSON export
+- [ ] **G25** — Copy message / code block buttons
+- [ ] **G26** — Keyboard shortcut reference (Ctrl+Enter send, etc.)
+- [ ] **G27** — Upload progress indicator for large files
 
 ## V2 (Deferred)
 
