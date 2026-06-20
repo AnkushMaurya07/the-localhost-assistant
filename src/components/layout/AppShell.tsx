@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChatSidebar } from "@/features/chat/components/ChatSidebar";
 import { useConversations } from "@/features/chat/hooks/useConversations";
 import { LocalBadge } from "@/components/layout/LocalBadge";
+import { KeyboardShortcutsDialog } from "@/components/layout/KeyboardShortcutsDialog";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -28,6 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen flex-col">
+      <KeyboardShortcutsDialog />
       <div className="flex flex-1 overflow-hidden">
         <ChatSidebar
           conversations={conversations}

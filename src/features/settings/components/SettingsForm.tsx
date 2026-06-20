@@ -6,13 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { getSettings, saveSettings, exportChatHistory, downloadChatExport } from "@/lib/indexeddb";
+import { getSettings, saveSettings, exportChatHistory, downloadChatExport, importChatHistory, validateChatExport } from "@/lib/indexeddb";
 import {
   DEFAULT_CHAT_MODEL,
   DEFAULT_EMBED_MODEL,
 } from "@/lib/constants";
 import type { AppSettings, HealthStatus } from "@/types";
-import { AlertCircle, Download, Loader2 } from "lucide-react";
+import { AlertCircle, Download, Loader2, Upload } from "lucide-react";
 
 interface OllamaModelOption {
   name: string;
@@ -26,6 +26,9 @@ export function SettingsForm() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
 
   useEffect(() => {
     getSettings().then(setSettings);
@@ -63,6 +66,31 @@ export function SettingsForm() {
       downloadChatExport(data);
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImporting(true);
+    setImportMessage(null);
+
+    try {
+      const text = await file.text();
+      const parsed = validateChatExport(JSON.parse(text));
+      const result = await importChatHistory(parsed, importMode);
+      setImportMessage(
+        `Imported ${result.conversationsAdded} conversations and ${result.messagesAdded} messages` +
+          (result.skipped > 0 ? ` (${result.skipped} duplicates skipped)` : "")
+      );
+    } catch (err) {
+      setImportMessage(
+        err instanceof Error ? err.message : "Import failed"
+      );
+    } finally {
+      setImporting(false);
+      e.target.value = "";
     }
   };
 
@@ -252,6 +280,76 @@ export function SettingsForm() {
           )}
           Export chat history
         </Button>
+      </div>
+
+      <Separator />
+
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-medium">Import Data</p>
+        <p className="text-xs text-muted-foreground">
+          Restore from a previously exported JSON file.
+        </p>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="importMode">Import mode</Label>
+          <select
+            id="importMode"
+            value={importMode}
+            onChange={(e) =>
+              setImportMode(e.target.value as "merge" | "replace")
+            }
+            className="rounded-md border bg-background px-3 py-2 text-sm"
+          >
+            <option value="merge">Merge — skip duplicates</option>
+            <option value="replace">Replace — clear existing chats first</option>
+          </select>
+        </div>
+        <input
+          id="import-chat"
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={handleImport}
+          disabled={importing}
+        />
+        <Button
+          variant="outline"
+          className="gap-2"
+          disabled={importing}
+          onClick={() => document.getElementById("import-chat")?.click()}
+        >
+          {importing ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Upload className="size-4" />
+          )}
+          Import chat history
+        </Button>
+        {importMessage && (
+          <p
+            className={`text-xs ${
+              importMessage.includes("Imported")
+                ? "text-green-600"
+                : "text-destructive"
+            }`}
+          >
+            {importMessage}
+          </p>
+        )}
+      </div>
+
+      <Separator />
+
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">Keyboard shortcuts</p>
+        <p className="text-xs text-muted-foreground">
+          Press <kbd className="rounded border px-1 font-mono">?</kbd> anywhere
+          to open the shortcut reference.{" "}
+          <span className="block mt-1">
+            <kbd className="rounded border px-1 font-mono">Enter</kbd> send ·{" "}
+            <kbd className="rounded border px-1 font-mono">Shift+Enter</kbd>{" "}
+            new line
+          </span>
+        </p>
       </div>
     </div>
   );

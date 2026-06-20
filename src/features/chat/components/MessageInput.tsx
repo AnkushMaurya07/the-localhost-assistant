@@ -59,6 +59,12 @@ export function MessageInput({
           </Button>
         )}
       </div>
+      <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted-foreground">
+        <kbd className="rounded border px-1 font-mono">Enter</kbd> to send ·{" "}
+        <kbd className="rounded border px-1 font-mono">Shift+Enter</kbd> for
+        new line · <kbd className="rounded border px-1 font-mono">?</kbd> for
+        shortcuts
+      </p>
     </div>
   );
 }

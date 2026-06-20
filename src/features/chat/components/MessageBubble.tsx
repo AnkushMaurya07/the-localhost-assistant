@@ -1,11 +1,12 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/features/chat/components/MarkdownContent";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { Message } from "@/types";
-import { Bot, FileText, Globe, User, Wrench } from "lucide-react";
+import { Bot, Check, Copy, FileText, Globe, User, Wrench } from "lucide-react";
 
 interface MessageBubbleProps {
   message: Message;
@@ -13,10 +14,14 @@ interface MessageBubbleProps {
 
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === "user";
+  const { copy, copied } = useCopyToClipboard();
 
   return (
     <div
-      className={cn("flex gap-3", isUser ? "flex-row-reverse" : "flex-row")}
+      className={cn(
+        "group flex gap-3",
+        isUser ? "flex-row-reverse" : "flex-row"
+      )}
     >
       <div
         className={cn(
@@ -28,12 +33,31 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       </div>
       <div
         className={cn(
-          "max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+          "relative max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
           isUser
             ? "bg-primary text-primary-foreground"
             : "bg-muted text-foreground"
         )}
       >
+        {message.content && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className={cn(
+              "absolute top-1.5 right-1.5 size-7 opacity-0 transition-opacity group-hover:opacity-100",
+              isUser && "text-primary-foreground hover:bg-primary-foreground/10"
+            )}
+            onClick={() => copy(message.content)}
+            aria-label="Copy message"
+          >
+            {copied ? (
+              <Check className="size-3.5 text-green-500" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+          </Button>
+        )}
+
         {!isUser && (message.usedWebSearch || message.toolsUsed?.length) && (
           <div className="mb-2 flex flex-wrap gap-1">
             {message.usedWebSearch && (
@@ -52,12 +76,10 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         )}
 
         {isUser ? (
-          <p className="whitespace-pre-wrap">{message.content}</p>
+          <p className="whitespace-pre-wrap pr-6">{message.content}</p>
         ) : (
-          <div className="prose prose-sm prose-invert max-w-none [&_pre]:bg-background/50 [&_code]:text-xs">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {message.content || "..."}
-            </ReactMarkdown>
+          <div className="pr-6">
+            <MarkdownContent content={message.content} />
           </div>
         )}
 

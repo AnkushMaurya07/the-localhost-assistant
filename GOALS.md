@@ -33,12 +33,19 @@ A privacy-focused local AI workspace users can run on their own machine. All dat
 - [x] **G22** — Drag-and-drop file upload on Documents
 - [x] **G23** — Chat auto-scroll as conversation grows
 
-## Phase 3 — Next Up
+## Phase 3 — UX Enhancements (Complete)
 
-- [ ] **G24** — Import chat history from JSON export
-- [ ] **G25** — Copy message / code block buttons
-- [ ] **G26** — Keyboard shortcut reference (Ctrl+Enter send, etc.)
-- [ ] **G27** — Upload progress indicator for large files
+- [x] **G24** — Import chat history from JSON export
+- [x] **G25** — Copy message / code block buttons
+- [x] **G26** — Keyboard shortcut reference (`?` dialog + hints)
+- [x] **G27** — Upload progress indicator for large files
+
+## Phase 4 — Next Up
+
+- [ ] **G28** — Clear all chat history action
+- [ ] **G29** — Regenerate last assistant response
+- [ ] **G30** — Search conversations in sidebar
+- [ ] **G31** — System prompt / custom instructions in settings
 
 ## V2 (Deferred)
 

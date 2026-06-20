@@ -140,3 +140,124 @@ export function downloadChatExport(data: ChatExport): void {
   anchor.click();
   URL.revokeObjectURL(url);
 }
+
+function parseDate(value: unknown): Date {
+  if (value instanceof Date) return value;
+  if (typeof value === "string" || typeof value === "number") {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+  return new Date();
+}
+
+function normalizeConversation(raw: Record<string, unknown>): Conversation {
+  return {
+    id: String(raw.id),
+    title: String(raw.title ?? "Imported chat"),
+    createdAt: parseDate(raw.createdAt),
+    updatedAt: parseDate(raw.updatedAt),
+  };
+}
+
+function normalizeMessage(raw: Record<string, unknown>): Message {
+  return {
+    id: String(raw.id),
+    conversationId: String(raw.conversationId),
+    role: raw.role as Message["role"],
+    content: String(raw.content ?? ""),
+    createdAt: parseDate(raw.createdAt),
+    sources: Array.isArray(raw.sources) ? raw.sources : undefined,
+    usedWebSearch:
+      typeof raw.usedWebSearch === "boolean" ? raw.usedWebSearch : undefined,
+    toolsUsed: Array.isArray(raw.toolsUsed) ? raw.toolsUsed : undefined,
+  };
+}
+
+export function validateChatExport(data: unknown): ChatExport {
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid file: expected JSON object");
+  }
+
+  const record = data as Record<string, unknown>;
+
+  if (record.version !== 1) {
+    throw new Error("Unsupported export version. Expected version 1.");
+  }
+
+  if (!Array.isArray(record.conversations) || !Array.isArray(record.messages)) {
+    throw new Error("Invalid export: missing conversations or messages arrays");
+  }
+
+  const conversations = record.conversations.map((item) =>
+    normalizeConversation(item as Record<string, unknown>)
+  );
+  const messages = record.messages.map((item) =>
+    normalizeMessage(item as Record<string, unknown>)
+  );
+
+  for (const message of messages) {
+    if (!["user", "assistant", "system"].includes(message.role)) {
+      throw new Error(`Invalid message role: ${message.role}`);
+    }
+  }
+
+  return {
+    exportedAt:
+      typeof record.exportedAt === "string"
+        ? record.exportedAt
+        : new Date().toISOString(),
+    version: 1,
+    conversations,
+    messages,
+  };
+}
+
+export interface ImportResult {
+  conversationsAdded: number;
+  messagesAdded: number;
+  skipped: number;
+}
+
+export async function importChatHistory(
+  data: ChatExport,
+  mode: "merge" | "replace" = "merge"
+): Promise<ImportResult> {
+  const validated = validateChatExport(data);
+  let conversationsAdded = 0;
+  let messagesAdded = 0;
+  let skipped = 0;
+
+  await db.transaction("rw", db.conversations, db.messages, async () => {
+    if (mode === "replace") {
+      await db.messages.clear();
+      await db.conversations.clear();
+    }
+
+    const existingConversationIds = new Set(
+      (await db.conversations.toArray()).map((c) => c.id)
+    );
+    const existingMessageIds = new Set(
+      (await db.messages.toArray()).map((m) => m.id)
+    );
+
+    for (const conversation of validated.conversations) {
+      if (existingConversationIds.has(conversation.id)) {
+        skipped++;
+        continue;
+      }
+      await db.conversations.add(conversation);
+      conversationsAdded++;
+    }
+
+    for (const message of validated.messages) {
+      if (existingMessageIds.has(message.id)) {
+        skipped++;
+        continue;
+      }
+      await db.messages.add(message);
+      messagesAdded++;
+    }
+  });
+
+  return { conversationsAdded, messagesAdded, skipped };
+}

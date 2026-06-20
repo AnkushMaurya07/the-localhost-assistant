@@ -4,29 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getSettings } from "@/lib/indexeddb";
+import {
+  uploadDocumentWithProgress,
+  type UploadProgress,
+} from "@/features/documents/lib/upload-with-progress";
 import type { DocumentRecord } from "@/types";
 import { FileUp, Loader2, Trash2, FileText, Upload } from "lucide-react";
-
-async function uploadDocument(file: File): Promise<void> {
-  const settings = await getSettings();
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("embedModel", settings.embedModel);
-
-  const response = await fetch("/api/documents", {
-    method: "POST",
-    body: formData,
-  });
-
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Upload failed");
-}
 
 export function DocumentUpload() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
 
   const loadDocuments = useCallback(async () => {
     const response = await fetch("/api/documents");
@@ -49,13 +39,21 @@ export function DocumentUpload() {
     async (file: File) => {
       setUploading(true);
       setError(null);
+      setProgress({ phase: "uploading", percent: 0, label: "Preparing…" });
+
       try {
-        await uploadDocument(file);
+        const settings = await getSettings();
+        await uploadDocumentWithProgress(
+          file,
+          settings.embedModel,
+          setProgress
+        );
         await loadDocuments();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Upload failed");
       } finally {
         setUploading(false);
+        setTimeout(() => setProgress(null), 800);
       }
     },
     [loadDocuments]
@@ -105,7 +103,7 @@ export function DocumentUpload() {
           isDragging
             ? "border-primary bg-primary/5"
             : "border-border hover:border-muted-foreground/50",
-          uploading && "pointer-events-none opacity-60"
+          uploading && "pointer-events-none opacity-80"
         )}
       >
         {uploading ? (
@@ -113,13 +111,35 @@ export function DocumentUpload() {
         ) : (
           <Upload className="size-10 text-muted-foreground" />
         )}
-        <div className="text-center">
+        <div className="w-full max-w-xs text-center">
           <p className="text-sm font-medium">
-            {uploading ? "Uploading..." : "Drag and drop a file here"}
+            {uploading
+              ? (progress?.label ?? "Uploading…")
+              : "Drag and drop a file here"}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             PDF, DOCX, TXT, or MD — max 20 MB
           </p>
+          {uploading && progress && (
+            <div className="mt-4 flex flex-col gap-1.5">
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-300",
+                    progress.phase === "processing"
+                      ? "animate-pulse bg-primary/70"
+                      : "bg-primary"
+                  )}
+                  style={{ width: `${progress.percent}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {progress.phase === "processing"
+                  ? "Server is parsing and creating embeddings"
+                  : `${progress.percent}% uploaded`}
+              </p>
+            </div>
+          )}
         </div>
         <input
           id="file-upload"
